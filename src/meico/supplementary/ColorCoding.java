@@ -7,6 +7,32 @@ import java.awt.*;
  * @author Axel Berndt
  */
 public class ColorCoding {
+    /**
+     * A linear gradient from black through cyan (0.33) and red (0.66) to white as used in VisualAudioDesign
+     */
+    public static final float[][] PAINTER = createPainter();
+
+    private static float[][] createPainter() {
+        float[][] stops = {
+                {0.0f, 0.0f, 0.0f},
+                {0.0f, 0.82f, 0.88f},
+                {1.0f, 0.0f, 0.26f},
+                {1.0f, 1.0f, 1.0f}
+        };
+        int[] positions = {0, 33, 66, 100};
+        float[][] colors = new float[101][3];
+        for (int segment = 0; segment < positions.length - 1; ++segment) {
+            for (int i = positions[segment]; i <= positions[segment + 1]; ++i) {
+                float fraction = (float) (i - positions[segment]) / (positions[segment + 1] - positions[segment]);
+                for (int channel = 0; channel < 3; ++channel) {
+                    colors[i][channel] = stops[segment][channel]
+                            + (stops[segment + 1][channel] - stops[segment][channel]) * fraction;
+                }
+            }
+        }
+        return colors;
+    }
+
     public static final float[][] INFERNO = {{0.001462f, 0.000466f, 0.013866f},
             {0.002267f, 0.001270f, 0.018570f},
             {0.003299f, 0.002249f, 0.024239f},

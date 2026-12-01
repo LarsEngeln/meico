@@ -1,5 +1,9 @@
 ### Version History
 
+### v0.12.1
+- Added a multithreaded Continuous-Wavelet-Transformation (CWT) with Constant-Q. The CWT can be used for various audio analysis tasks, such as pitch detection, onset detection, and feature extraction.
+- New class `meico.audio.WaveletSpectrogram` for `compute()`ing the (log-frequency) CWT and creating a spectrogram via `toImage()`.
+
 #### v0.12.0
 - Introduced MEI ornament expansions and their conversion to MPM ornamentation as sub-package (`meico.mei.ornament`).
 - New methods for class `meico.mei.Helper`: adds variant for `findChild()` that finds child elements by attribute value, adds variant for `findSibling()` that finds sibling by ID, variant for `cloneElement()` that creates deep or flat element copies, variant for `createElement()` that creates elements with short UUID-based IDs, `removeAllAttributes()` removes all except specified attributes from element, `appendChildAfterSibling()` inserts child after sibling,  adds variants for `addUUID()` for short UUID-based xml:id attributes with or without namespace, `shiftNoteDiatonicly()` shifts note pitch diatonically, `getHalfstepsFromC()` returns semitones from C, `getHalfstepsBetween()` calculates semitone distance.
