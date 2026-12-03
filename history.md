@@ -1,8 +1,8 @@
 ### Version History
 
 ### v0.12.1
-- Added a multithreaded Continuous-Wavelet-Transformation (CWT) with Constant-Q. The CWT can be used for various audio analysis tasks, such as pitch detection, onset detection, and feature extraction.
-- New class `meico.audio.WaveletSpectrogram` for `compute()`ing the (log-frequency) CWT and creating a spectrogram via `toImage()`.
+- Added multithreaded CQT-based spectrogram computation using MuRS (Jipes is removed), including multiresolution spectrograms that combine short- and long-window analyses.
+- Added methods to `meico.audio.Audio` for computing CQT and multiresolution CQT spectrograms and converting them to images.
 
 #### v0.12.0
 - Introduced MEI ornament expansions and their conversion to MPM ornamentation as sub-package (`meico.mei.ornament`).

@@ -10,7 +10,6 @@ import murs.MultiResolutionConstantQSpectrogram;
 import murs.spectrogram.ConstantQSpectrogram;
 import murs.spectrogram.LogSpectrogram;
 import murs.spectrogram.SpectrogramProgress;
-import murs.spectrogram.WaveletSpectrogram;
 import murs.spectrogram.Window;
 
 import javax.sound.sampled.*;
