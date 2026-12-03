@@ -1,12 +1,17 @@
 package meico.audio;
 
-import com.tagtraum.jipes.audio.*;
 import meico.mei.Helper;
 import meico.supplementary.ColorCoding;
 import meico.supplementary.KeyValue;
 import net.sourceforge.lame.lowlevel.LameDecoder;
 import net.sourceforge.lame.lowlevel.LameEncoder;
 import net.sourceforge.lame.mp3.*;
+import murs.MultiResolutionConstantQSpectrogram;
+import murs.spectrogram.ConstantQSpectrogram;
+import murs.spectrogram.LogSpectrogram;
+import murs.spectrogram.SpectrogramProgress;
+import murs.spectrogram.WaveletSpectrogram;
+import murs.spectrogram.Window;
 
 import javax.sound.sampled.*;
 import java.awt.*;
@@ -324,26 +329,10 @@ public class Audio {
     }
 
     /**
-     * Computes a logarithmically spaced, complex Morlet wavelet spectrogram.
-     * The input must be signed 16-bit little-endian PCM. Channels are averaged to mono.
-     *
-     * @param hopSize distance between output frames, in samples
-     * @param minFrequency lowest center frequency in Hz
-     * @param maxFrequency highest permitted center frequency in Hz
-     * @param binsPerSemitone number of logarithmic bins per semitone
-     * @param threads maximum number of worker threads
-     * @return the wavelet magnitude spectrogram
-     * @throws IOException if a worker fails or the calling thread is interrupted
-     */
-    public synchronized WaveletSpectrogram exportWaveletSpectrogram(int hopSize, double minFrequency, double maxFrequency, int binsPerSemitone, int threads) throws IOException {
-        return WaveletSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize, minFrequency, maxFrequency, binsPerSemitone, threads);
-    }
-
-    /**
      * Computes a constant-Q spectrogram.
      * The input must be signed 16-bit little-endian PCM. Channels are averaged to mono.
      *
-     * @param hopSize distance between output frames, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -351,14 +340,14 @@ public class Audio {
      * @return the constant-Q magnitude spectrogram
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
-    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int hopSize, double minFrequency, double maxFrequency, int binsPerSemitone, int threads) throws IOException {
-        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize, minFrequency, maxFrequency, binsPerSemitone, threads);
+    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int binsPerSecond, double minFrequency, double maxFrequency, int binsPerSemitone, int threads) throws IOException {
+        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads);
     }
 
     /**
      * Computes a constant-Q spectrogram with the selected periodic analysis window.
      *
-     * @param hopSize distance between output frames, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -367,15 +356,15 @@ public class Audio {
      * @return the constant-Q magnitude spectrogram
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
-    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int hopSize, double minFrequency, double maxFrequency, int binsPerSemitone, int threads, Window.Type window) throws IOException {
-        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize, minFrequency, maxFrequency, binsPerSemitone, threads, window);
+    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int binsPerSecond, double minFrequency, double maxFrequency, int binsPerSemitone, int threads, Window.Type window) throws IOException {
+        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads, window);
     }
 
     /**
      * Computes a constant-Q spectrogram.
      * Selects dBFS or linear magnitudes for the constant-Q spectrogram.
      *
-     * @param hopSize distance between output frames, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -385,9 +374,9 @@ public class Audio {
      * @return the constant-Q magnitude spectrogram
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
-    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int binsPerSecond, double minFrequency,
                                                                         double maxFrequency, int binsPerSemitone, int threads, Window.Type window, boolean decibels) throws IOException {
-        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, decibels);
     }
 
@@ -395,7 +384,7 @@ public class Audio {
      * Computes a CQT and reports progress and finished rows through the supplied handle.
      * Callbacks must not call synchronized methods on this Audio instance.
      *
-     * @param hopSize distance between output frames, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -405,10 +394,10 @@ public class Audio {
      * @return the constant-Q magnitude spectrogram
      * @throws IOException if a worker, listener or calling thread is interrupted or fails
      */
-    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int binsPerSecond, double minFrequency,
                                                                         double maxFrequency, int binsPerSemitone, int threads, Window.Type window,
                                                                         SpectrogramProgress progress) throws IOException {
-        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, progress);
     }
 
@@ -417,7 +406,7 @@ public class Audio {
      * Selects output units and reports finished rows in those units.
      * Callbacks must not call synchronized methods on this Audio instance.
      *
-     * @param hopSize distance between output frames, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -428,10 +417,10 @@ public class Audio {
      * @return the constant-Q magnitude spectrogram
      * @throws IOException if a worker, listener or calling thread is interrupted or fails
      */
-    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized ConstantQSpectrogram exportConstantQSpectrogram(int binsPerSecond, double minFrequency,
                                                                         double maxFrequency, int binsPerSemitone, int threads, Window.Type window,
                                                                         boolean decibels, SpectrogramProgress progress) throws IOException {
-        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return ConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, decibels, progress);
     }
 
@@ -440,7 +429,7 @@ public class Audio {
      * The input must be signed 16-bit little-endian PCM; channels are averaged.
      * Adaptive low cut is enabled by default, leaving low bins as short-window values.
      *
-     * @param hopSize distance between frame centers in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -451,10 +440,10 @@ public class Audio {
      * @return the combined spectrogram and both component analyses
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
-    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int binsPerSecond, double minFrequency,
             double maxFrequency, int binsPerSemitone, int threads, Window.Type window,
             double shortWindowScale, double longWindowScale) throws IOException {
-        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, shortWindowScale, longWindowScale);
     }
 
@@ -463,7 +452,7 @@ public class Audio {
      * The input must be signed 16-bit little-endian PCM; channels are averaged.
      * Selects dBFS or linear magnitudes for the combined analyses.
      *
-     * @param hopSize distance between frame centers, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -475,10 +464,10 @@ public class Audio {
      * @return the combined spectrogram and its component analyses
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
-    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int binsPerSecond, double minFrequency,
             double maxFrequency, int binsPerSemitone, int threads, Window.Type window,
             double shortWindowScale, double longWindowScale, boolean decibels) throws IOException {
-        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, shortWindowScale, longWindowScale, decibels);
     }
 
@@ -487,7 +476,7 @@ public class Audio {
      * The input must be signed 16-bit little-endian PCM; channels are averaged.
      * Selects output units and controls adaptive low-frequency pruning.
      *
-     * @param hopSize distance between frame centers, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -500,10 +489,10 @@ public class Audio {
      * @return the combined spectrogram and its component analyses
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
-    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int binsPerSecond, double minFrequency,
             double maxFrequency, int binsPerSemitone, int threads, Window.Type window,
             double shortWindowScale, double longWindowScale, boolean decibels, boolean adaptiveLowCut) throws IOException {
-        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, shortWindowScale, longWindowScale,
                 decibels, adaptiveLowCut);
     }
@@ -513,7 +502,7 @@ public class Audio {
      * The input must be signed 16-bit little-endian PCM; channels are averaged.
      * Callbacks must not call synchronized methods on this Audio instance.
      *
-     * @param hopSize distance between frame centers, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -525,10 +514,10 @@ public class Audio {
      * @return the combined spectrogram and its component analyses
      * @throws IOException if a worker, listener or calling thread is interrupted or fails
      */
-    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int binsPerSecond, double minFrequency,
             double maxFrequency, int binsPerSemitone, int threads, Window.Type window,
             double shortWindowScale, double longWindowScale, SpectrogramProgress progress) throws IOException {
-        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, shortWindowScale, longWindowScale, progress);
     }
 
@@ -538,7 +527,7 @@ public class Audio {
      * Selects output units and reports short and final rows in those units.
      * Callbacks must not call synchronized methods on this Audio instance.
      *
-     * @param hopSize distance between frame centers, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -551,10 +540,10 @@ public class Audio {
      * @return the combined spectrogram and its component analyses
      * @throws IOException if a worker, listener or calling thread is interrupted or fails
      */
-    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int binsPerSecond, double minFrequency,
             double maxFrequency, int binsPerSemitone, int threads, Window.Type window,
             double shortWindowScale, double longWindowScale, boolean decibels, SpectrogramProgress progress) throws IOException {
-        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, shortWindowScale, longWindowScale, decibels, progress);
     }
 
@@ -564,7 +553,7 @@ public class Audio {
      * Selects output units and adaptive low-frequency pruning, and reports computed rows.
      * Callbacks must not call synchronized methods on this Audio instance.
      *
-     * @param hopSize distance between frame centers, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -578,11 +567,11 @@ public class Audio {
      * @return the combined spectrogram and its component analyses
      * @throws IOException if a worker, listener or calling thread is interrupted or fails
      */
-    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int hopSize, double minFrequency,
+    public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogram(int binsPerSecond, double minFrequency,
             double maxFrequency, int binsPerSemitone, int threads, Window.Type window,
             double shortWindowScale, double longWindowScale, boolean decibels, boolean adaptiveLowCut,
             SpectrogramProgress progress) throws IOException {
-        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), hopSize,
+        return MultiResolutionConstantQSpectrogram.compute(this.getMonoPcmSamples(), this.format.getSampleRate(), binsPerSecond,
                 minFrequency, maxFrequency, binsPerSemitone, threads, window, shortWindowScale, longWindowScale,
                 decibels, adaptiveLowCut, progress);
     }
@@ -591,7 +580,7 @@ public class Audio {
      * Computes two constant-Q analyses on a frame range of the audio and combines their magnitudes by minimum.
      * Adaptive low cut is determined from the selected frames.
      *
-     * @param hopSize distance between frame centers, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -605,11 +594,11 @@ public class Audio {
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
     public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogramFrames(
-            int hopSize, double minFrequency, double maxFrequency, int binsPerSemitone, int threads,
+            int binsPerSecond, double minFrequency, double maxFrequency, int binsPerSemitone, int threads,
             Window.Type window, double shortWindowScale, double longWindowScale,
             int firstFrame, int endFrame) throws IOException {
         return MultiResolutionConstantQSpectrogram.computeFrames(this.getMonoPcmSamples(), this.format.getSampleRate(),
-                hopSize, minFrequency, maxFrequency, binsPerSemitone, threads, window,
+                binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads, window,
                 shortWindowScale, longWindowScale, firstFrame, endFrame);
     }
 
@@ -617,7 +606,7 @@ public class Audio {
      * Computes two constant-Q analyses on a frame range of the audio and combines their magnitudes by minimum.
      * Selects output units and adaptive low cut for the selected frame range.
      *
-     * @param hopSize distance between frame centers, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -633,11 +622,11 @@ public class Audio {
      * @throws IOException if a worker fails or the calling thread is interrupted
      */
     public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogramFrames(
-            int hopSize, double minFrequency, double maxFrequency, int binsPerSemitone, int threads,
+            int binsPerSecond, double minFrequency, double maxFrequency, int binsPerSemitone, int threads,
             Window.Type window, double shortWindowScale, double longWindowScale,
             boolean decibels, boolean adaptiveLowCut, int firstFrame, int endFrame) throws IOException {
         return MultiResolutionConstantQSpectrogram.computeFrames(this.getMonoPcmSamples(), this.format.getSampleRate(),
-                hopSize, minFrequency, maxFrequency, binsPerSemitone, threads, window,
+                binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads, window,
                 shortWindowScale, longWindowScale, decibels, adaptiveLowCut, firstFrame, endFrame);
     }
 
@@ -645,7 +634,7 @@ public class Audio {
      * Computes two constant-Q analyses on a frame range of the audio and combines their magnitudes by minimum.
      * Reports selected rows. Callbacks must not call synchronized methods on this Audio instance.
      *
-     * @param hopSize distance between frame centers, in samples
+     * @param binsPerSecond number of time frames per second
      * @param minFrequency lowest center frequency in Hz
      * @param maxFrequency highest permitted center frequency in Hz, at most Nyquist
      * @param binsPerSemitone number of logarithmic bins per semitone
@@ -662,12 +651,12 @@ public class Audio {
      * @throws IOException if a worker, listener or calling thread is interrupted or fails
      */
     public synchronized MultiResolutionConstantQSpectrogram exportMultiResolutionConstantQSpectrogramFrames(
-            int hopSize, double minFrequency, double maxFrequency, int binsPerSemitone, int threads,
+            int binsPerSecond, double minFrequency, double maxFrequency, int binsPerSemitone, int threads,
             Window.Type window, double shortWindowScale, double longWindowScale,
             boolean decibels, boolean adaptiveLowCut, int firstFrame, int endFrame,
             SpectrogramProgress progress) throws IOException {
         return MultiResolutionConstantQSpectrogram.computeFrames(this.getMonoPcmSamples(), this.format.getSampleRate(),
-                hopSize, minFrequency, maxFrequency, binsPerSemitone, threads, window,
+                binsPerSecond, minFrequency, maxFrequency, binsPerSemitone, threads, window,
                 shortWindowScale, longWindowScale, decibels, adaptiveLowCut, firstFrame, endFrame, progress);
     }
 
@@ -688,71 +677,58 @@ public class Audio {
     }
 
     /**
-     * A convenient helper method to convert a spectrogram (as obtained by, e.g., method exportConstantQTransformSpectrogram()) into a BufferedImage.
+     * A convenient helper method to convert a spectrogram (as obtained by, e.g., method exportConstantQSpectrogram()) into a BufferedImage.
      * @param spectrogram
      * @return
      */
-    public static BufferedImage convertSpectrogramToImage(ArrayList<LogFrequencySpectrum> spectrogram) {
+    public static BufferedImage convertSpectrogramToImage(LogSpectrogram spectrogram) {
         return convertSpectrogramToImage(spectrogram, true, 0.1f, new ColorCoding(ColorCoding.INFERNO));
     }
 
     /**
-     * A convenient helper method to convert a spectrogram (as obtained by, e.g., method exportConstantQTransformSpectrogram()) into a BufferedImage.
-     * Input values are normalized.
+     * A convenient helper method to convert a spectrogram (as obtained by, e.g., method exportConstantQSpectrogram()) into a BufferedImage.
+     * Values are rendered in decibels. When normalized, the peak maps to the top of the color range; otherwise 0 dB does.
      * @param spectrogram
-     * @param normalize set true to normalize the spectrogram values for image rendering (the spectrogram remains unaltered)
-     * @param gamma 1.0f corresponds to the normalized input values with no gamma changes
+     * @param normalize set true to map the spectrogram peak to the top of the color range
+     * @param gamma 1.0f leaves the mapped decibel intensity unchanged
      * @param colorCoding class ColorCoding offers some constants for easy instantiation, e.g. new ColorCoding(ColorCoding.INFERNO)
      * @return
      */
-    public static BufferedImage convertSpectrogramToImage(ArrayList<LogFrequencySpectrum> spectrogram, boolean normalize, float gamma, ColorCoding colorCoding) {
-        if (spectrogram.isEmpty())                                              // make sure we have a non-empty spectrogram
+    public static BufferedImage convertSpectrogramToImage(LogSpectrogram spectrogram, boolean normalize, float gamma, ColorCoding colorCoding) {
+        int frameCount = spectrogram.getFrameCount();
+        int binCount = spectrogram.getBinCount();
+        if (frameCount == 0 || binCount == 0)                                   // make sure we have a non-empty spectrogram
             return new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);         // if we don't, return a one pixel black image
 
-        ArrayList<LogFrequencySpectrum> spectrogramCopy = spectrogram;
-
+        float lowestDecibel = LogSpectrogram.lowestDecibel();
+        float highestDecibel = normalize ? lowestDecibel : 0.0f;
         if (normalize) {
-            // first, normalize the array values (scale it so the highest value is 1.0)
-            // find highest value, so we know how the amount to scale up, because that is also the scale ratio (max = 1.0)
-            float highest = 0.0f;
-            for (LogFrequencySpectrum spectrum : spectrogramCopy) {
-                for (float binValue : spectrum.getData()) {
-                    if (binValue > highest)
-                        highest = binValue;
+            for (int frame = 0; frame < frameCount; ++frame) {
+                for (int bin = 0; bin < binCount; ++bin) {
+                    float decibel = spectrogram.getDecibel(frame, bin);
+                    if (decibel > highestDecibel)
+                        highestDecibel = decibel;
                 }
             }
-
-            if (highest == 0.0f)                                            // trivial case, just return a black image
-                return new BufferedImage(spectrogramCopy.size(), spectrogramCopy.get(0).getData().length, BufferedImage.TYPE_INT_RGB);
-
-            // we need to change the spectrum values, but we do it in the copy, not the original spectrogram
-            spectrogramCopy = new ArrayList<>();
-            for (LogFrequencySpectrum spectrum : spectrogram) {
-                try {
-                    spectrogramCopy.add((LogFrequencySpectrum) spectrum.clone());
-                } catch (CloneNotSupportedException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            // normalize the values
-            if (highest != 1.0f) {                                          // only if necessary, just a little optimization
-                for (LogFrequencySpectrum spectrum : spectrogramCopy) {
-                    for (int y = 0; y < spectrum.getData().length; ++y) {
-                        spectrum.getData()[y] /= highest;
-                    }
-                }
-            }
+            if (highestDecibel <= lowestDecibel)                                // trivial case, just return a black image
+                return new BufferedImage(frameCount, binCount, BufferedImage.TYPE_INT_RGB);
         }
 
         // create the pixel array
-        BufferedImage image = new BufferedImage(spectrogramCopy.size(), spectrogramCopy.get(0).getData().length, BufferedImage.TYPE_INT_RGB);
-        for (int x = 0; x < spectrogramCopy.size(); ++x) {
-            for (int y = 0; y < spectrogramCopy.get(x).getData().length; ++y) {
-                float value = (float) Math.pow(spectrogramCopy.get(x).getData()[y], gamma);         // apply gamma correction
+        BufferedImage image = new BufferedImage(frameCount, binCount, BufferedImage.TYPE_INT_RGB);
+        for (int x = 0; x < frameCount; ++x) {
+            for (int y = 0; y < binCount; ++y) {
+                float decibel = spectrogram.getDecibel(x, y);
+                float value = (decibel - lowestDecibel) / (highestDecibel - lowestDecibel);
+                value = Math.max(0.0f, Math.min(1.0f, value));
+                if (value == 0.0f) {
+                    image.setRGB(x, binCount - y - 1, Color.BLACK.getRGB());
+                    continue;
+                }
+                value = (float) Math.pow(value, gamma);                                     // apply gamma correction
 //                Color color = new Color(value, value, value);                                   // create a gray color
                 Color color = colorCoding.getColor(value);                                      // get the color for the value
-                image.setRGB(x, -y + spectrogramCopy.get(x).getData().length - 1, color.getRGB());  // set the pixel's color
+                image.setRGB(x, binCount - y - 1, color.getRGB());                               // set the pixel's color
             }
         }
 
